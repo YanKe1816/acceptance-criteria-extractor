@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "acceptance-criteria-extractor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-13",
+  "vars": {
+    "OPENAI_APPS_CHALLENGE": "test"
+  }
+}

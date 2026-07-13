@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Acceptance Criteria Extractor</title>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Primary navigation">
+        <strong>Acceptance Criteria Extractor</strong>
+        <a href="/">Home</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/support">Support</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Acceptance Criteria Extractor</h1>
+      <p>Extracts acceptance criteria that are explicitly written in user-provided requirements, specifications, user stories, or testing notes.</p>
+      <h2>What This App Does</h2>
+      <ul>
+        <li>Extracts acceptance criteria explicitly written in the source text.</li>
+        <li>Recognizes clear Acceptance Criteria, Expected Result, and Given/When/Then statements.</li>
+        <li>Returns structured extraction results.</li>
+        <li>Returns a successful empty result when no explicit acceptance criteria are present.</li>
+      </ul>
+      <h2>When ChatGPT Should Use It</h2>
+      <p>Use this app when the user asks to extract or organize acceptance criteria that already exist in requirement text.</p>
+      <h2>Input</h2>
+      <p>User-provided requirement notes, user stories, feature specifications, testing notes, or task descriptions.</p>
+      <h2>Output</h2>
+      <p>Structured content with status, criteria, criteria_count, and errors.</p>
+      <h2>Available Tools</h2>
+      <p>extract_acceptance_criteria</p>
+      <h2>MCP Endpoint</h2>
+      <p>POST /mcp</p>
+      <h2>What This App Does Not Do</h2>
+      <p>It does not generate missing criteria, evaluate quality, run tests, decide project acceptance, or modify external systems.</p>
+      <h2>Data Handling</h2>
+      <p>Input is used for the current extraction result. The app does not require login, use a database, or call external APIs.</p>
+      <h2>Support</h2>
+      <p><a href="mailto:sidcraigau@gmail.com">sidcraigau@gmail.com</a></p>
+    </main>
+  </body>
+</html>
