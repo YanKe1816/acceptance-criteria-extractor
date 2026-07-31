@@ -4,7 +4,7 @@ import { outputSchema } from "../dist/src/core.js";
 
 const BASE_URL = process.env.PRODUCTION_BASE_URL || "https://acceptance-criteria-extractor.sidcraigau.workers.dev";
 const MCP_URL = `${BASE_URL}/mcp`;
-const EXPECTED_CHALLENGE = process.env.OPENAI_APPS_CHALLENGE_EXPECTED || "test";
+const EXPECTED_CHALLENGE = process.env.OPENAI_APPS_CHALLENGE_EXPECTED;
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 const validateStructuredContent = ajv.compile(outputSchema);
@@ -92,7 +92,14 @@ for (const path of ["/", "/privacy", "/terms", "/support"]) {
 const challenge = await get("/.well-known/openai-apps-challenge");
 assert.equal(challenge.status, 200);
 assert.match(challenge.headers.get("content-type") || "", /text\/plain/i);
-assert.equal(await challenge.text(), EXPECTED_CHALLENGE);
+const challengeText = await challenge.text();
+if (EXPECTED_CHALLENGE) {
+  assert.equal(challengeText, EXPECTED_CHALLENGE);
+} else {
+  assert.notEqual(challengeText, "");
+  assert.notEqual(challengeText, "test");
+  assert.doesNotMatch(challengeText, /[{}<>"]/);
+}
 
 const health = await get("/health");
 assert.equal(health.status, 200);
