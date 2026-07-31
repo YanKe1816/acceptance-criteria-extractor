@@ -305,6 +305,10 @@ function extractAcceptanceCriteria(sourceText: string): AcceptanceCriterion[] {
     addCriterion(criteria, seen, block);
   }
 
+  for (const criterion of extractAcceptanceCriteriaListBlocks(sourceText)) {
+    addCriterion(criteria, seen, criterion);
+  }
+
   for (const line of sourceText.split(/\r?\n/)) {
     const criterion = extractCriterionFromLine(line);
     if (criterion) {
@@ -349,6 +353,52 @@ function extractGivenWhenThenBlocks(sourceText: string): AcceptanceCriterion[] {
   return blocks;
 }
 
+function extractAcceptanceCriteriaListBlocks(sourceText: string): AcceptanceCriterion[] {
+  const lines = sourceText.split(/\r?\n/);
+  const criteria: AcceptanceCriterion[] = [];
+  let insideCriteriaSection = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+
+    if (isAcceptanceCriteriaHeading(trimmed)) {
+      insideCriteriaSection = true;
+      continue;
+    }
+
+    if (!insideCriteriaSection) {
+      continue;
+    }
+
+    if (!trimmed) {
+      continue;
+    }
+
+    const listItem = trimmed.match(/^(?:[-*]|\d+[.)])\s+(.+)$/);
+    if (listItem?.[1]) {
+      const text = listItem[1].trim();
+      if (!isVagueCriterion(text)) {
+        criteria.push(buildCriterion(text, "explicit_list_item", trimmed));
+      }
+      continue;
+    }
+
+    if (/^[A-Z][A-Za-z ]{1,40}:$/.test(trimmed) || /^(?:Requirement|User Story|Feature|Scenario)\b/i.test(trimmed)) {
+      insideCriteriaSection = false;
+    }
+  }
+
+  return criteria;
+}
+
+function isAcceptanceCriteriaHeading(value: string): boolean {
+  return /^(?:acceptance criteria|acceptance criterion|ac)\s*:?\s*$/i.test(value);
+}
+
+function isVagueCriterion(value: string): boolean {
+  return /^(?:should be better|be better|better|improve|improve it|make it better)\.?$/i.test(value.trim());
+}
+
 function extractCriterionFromLine(line: string): AcceptanceCriterion | null {
   const trimmed = line.trim();
   if (!trimmed) {
@@ -365,10 +415,18 @@ function extractCriterionFromLine(line: string): AcceptanceCriterion | null {
     return null;
   }
 
+  if (isVagueCriterion(text)) {
+    return null;
+  }
+
+  return buildCriterion(text, explicitLabel ? "explicit_label" : "explicit_statement", trimmed);
+}
+
+function buildCriterion(text: string, category: string, sourceFragment: string): AcceptanceCriterion {
   return {
     text,
-    category: explicitLabel ? "explicit_label" : "explicit_statement",
-    source_fragment: trimmed,
+    category,
+    source_fragment: sourceFragment,
     preconditions: extractTaggedValue(text, ["precondition", "given"]),
     trigger_actions: extractTaggedValue(text, ["when", "trigger"]),
     expected_results: extractTaggedValue(text, ["then", "expected result"]),

@@ -29,6 +29,43 @@ function validateOutput(value) {
   assert.equal(value.criteria_count, value.criteria.length);
 }
 
+const caseAInput = [
+  "User Story US-101",
+  "",
+  "As a registered user, I want to reset my password so that I can regain access to my account.",
+  "",
+  "Acceptance Criteria:",
+  "- A reset link is sent to the registered email address.",
+  "- The reset link expires after 30 minutes.",
+  "- A used reset link cannot be used again."
+].join("\n");
+
+const caseAExpected = [
+  "A reset link is sent to the registered email address.",
+  "The reset link expires after 30 minutes.",
+  "A used reset link cannot be used again."
+];
+
+const caseBInput = [
+  "Requirement REQ-202: Export monthly account reports.",
+  "",
+  "Acceptance criteria:",
+  "1. The report includes all completed transactions for the selected month.",
+  "2. The report is available in CSV format.",
+  "3. The exported file includes the account identifier."
+].join("\n");
+
+const caseCInput = [
+  "Feature: Account lockout",
+  "",
+  "Scenario: Lock an account after repeated failures",
+  "Given a registered account",
+  "When five invalid passwords are submitted within ten minutes",
+  "Then the account is locked for fifteen minutes"
+].join("\n");
+
+const caseDInput = "The team plans to improve the account settings page in a future release.";
+
 async function toolCall(args) {
   const body = await rpc("tools/call", {
     name: "extract_acceptance_criteria",
@@ -81,12 +118,41 @@ assert.deepEqual(tool.annotations, {
   openWorldHint: false
 });
 
-const positive = await toolCall({
-  source_text: "Acceptance Criteria: The system must return a confirmation message after the user successfully submits the registration form."
-});
-assert.equal(positive.status, "success");
-assert.equal(positive.criteria_count, 1);
-assert.deepEqual(positive.errors, []);
+const caseARuns = [];
+for (let index = 0; index < 3; index += 1) {
+  const startedAt = performance.now();
+  const output = await toolCall({ source_text: caseAInput });
+  const latencyMs = Math.round(performance.now() - startedAt);
+  assert.equal(output.status, "success");
+  assert.equal(output.criteria_count, 3);
+  assert.deepEqual(output.criteria.map((criterion) => criterion.text), caseAExpected);
+  assert.deepEqual(output.errors, []);
+  caseARuns.push({ output, latencyMs });
+}
+assert.deepEqual(caseARuns[0].output, caseARuns[1].output);
+assert.deepEqual(caseARuns[1].output, caseARuns[2].output);
+
+const caseB = await toolCall({ source_text: caseBInput });
+assert.equal(caseB.status, "success");
+assert.equal(caseB.criteria_count, 3);
+assert.deepEqual(caseB.criteria.map((criterion) => criterion.text), [
+  "The report includes all completed transactions for the selected month.",
+  "The report is available in CSV format.",
+  "The exported file includes the account identifier."
+]);
+assert.deepEqual(caseB.errors, []);
+
+const caseC = await toolCall({ source_text: caseCInput });
+assert.equal(caseC.status, "success");
+assert.equal(caseC.criteria_count, 1);
+assert.equal(caseC.criteria[0].category, "given_when_then");
+assert.deepEqual(caseC.errors, []);
+
+const caseD = await toolCall({ source_text: caseDInput });
+assert.equal(caseD.status, "success");
+assert.equal(caseD.criteria_count, 0);
+assert.deepEqual(caseD.criteria, []);
+assert.deepEqual(caseD.errors, []);
 
 const errorResult = await toolCall({});
 assert.equal(errorResult.status, "error");

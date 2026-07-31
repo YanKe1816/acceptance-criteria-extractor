@@ -36,6 +36,48 @@ async function toolCall(args, name = "extract_acceptance_criteria") {
   return body.result.structuredContent;
 }
 
+function assertCriteriaTexts(output, expectedTexts) {
+  assert.equal(output.status, "success");
+  assert.deepEqual(output.errors, []);
+  assert.equal(output.criteria_count, expectedTexts.length);
+  assert.deepEqual(output.criteria.map((criterion) => criterion.text), expectedTexts);
+  for (const [index, text] of expectedTexts.entries()) {
+    assert.ok(output.criteria[index].source_fragment.includes(text));
+  }
+}
+
+const caseAInput = [
+  "User Story US-101",
+  "",
+  "As a registered user, I want to reset my password so that I can regain access to my account.",
+  "",
+  "Acceptance Criteria:",
+  "- A reset link is sent to the registered email address.",
+  "- The reset link expires after 30 minutes.",
+  "- A used reset link cannot be used again."
+].join("\n");
+
+const caseAExpected = [
+  "A reset link is sent to the registered email address.",
+  "The reset link expires after 30 minutes.",
+  "A used reset link cannot be used again."
+];
+
+const caseBInput = [
+  "Requirement REQ-202: Export monthly account reports.",
+  "",
+  "Acceptance criteria:",
+  "1. The report includes all completed transactions for the selected month.",
+  "2. The report is available in CSV format.",
+  "3. The exported file includes the account identifier."
+].join("\n");
+
+const caseBExpected = [
+  "The report includes all completed transactions for the selected month.",
+  "The report is available in CSV format.",
+  "The exported file includes the account identifier."
+];
+
 const home = await request("/");
 assert.equal(home.status, 200);
 assert.match(await home.text(), /Acceptance Criteria Extractor/);
@@ -101,6 +143,75 @@ const none = await toolCall({
 assert.equal(none.status, "success");
 assert.equal(none.criteria_count, 0);
 assert.deepEqual(none.criteria, []);
+
+const caseA = await toolCall({ source_text: caseAInput });
+assertCriteriaTexts(caseA, caseAExpected);
+
+const caseARepeated = [];
+for (let index = 0; index < 3; index += 1) {
+  caseARepeated.push(await toolCall({ source_text: caseAInput }));
+}
+assert.equal(caseARepeated.length, 3);
+for (const output of caseARepeated) {
+  assertCriteriaTexts(output, caseAExpected);
+}
+assert.deepEqual(caseARepeated[0], caseARepeated[1]);
+assert.deepEqual(caseARepeated[1], caseARepeated[2]);
+
+const caseB = await toolCall({ source_text: caseBInput });
+assertCriteriaTexts(caseB, caseBExpected);
+
+const lowerCaseHeading = await toolCall({
+  source_text: [
+    "Acceptance criteria:",
+    "* The dashboard shows active accounts.",
+    "* The dashboard hides closed accounts."
+  ].join("\n")
+});
+assertCriteriaTexts(lowerCaseHeading, [
+  "The dashboard shows active accounts.",
+  "The dashboard hides closed accounts."
+]);
+
+const headingWithBlankLine = await toolCall({
+  source_text: [
+    "Acceptance Criteria",
+    "",
+    "- The export button is visible to account owners.",
+    "- The export action returns a CSV file."
+  ].join("\n")
+});
+assertCriteriaTexts(headingWithBlankLine, [
+  "The export button is visible to account owners.",
+  "The export action returns a CSV file."
+]);
+
+const multipleRequirements = await toolCall({
+  source_text: [
+    "Requirement REQ-1",
+    "Acceptance Criteria:",
+    "- The profile page displays the saved email address.",
+    "",
+    "Requirement REQ-2",
+    "Acceptance Criteria:",
+    "- The billing page displays the current plan."
+  ].join("\n")
+});
+assertCriteriaTexts(multipleRequirements, [
+  "The profile page displays the saved email address.",
+  "The billing page displays the current plan."
+]);
+
+const vagueOnly = await toolCall({
+  source_text: [
+    "Acceptance Criteria:",
+    "- should be better"
+  ].join("\n")
+});
+assert.equal(vagueOnly.status, "success");
+assert.equal(vagueOnly.criteria_count, 0);
+assert.deepEqual(vagueOnly.criteria, []);
+assert.deepEqual(vagueOnly.errors, []);
 
 const legalSourceWithExternalAction = await toolCall({
   source_text: "Acceptance Criteria: When order validation fails, the system must create an issue in Jira."
