@@ -78,6 +78,16 @@ const caseBExpected = [
   "The exported file includes the account identifier."
 ];
 
+const inlineGivenWhenThenInput = [
+  "Given a completed report, when I click Export CSV, then a CSV file downloads.",
+  "Given there is no data, when I export, then the app shows an empty-state CSV with headers only."
+].join("\n");
+
+const inlineGivenWhenThenExpected = [
+  "Given a completed report, when I click Export CSV, then a CSV file downloads.",
+  "Given there is no data, when I export, then the app shows an empty-state CSV with headers only."
+];
+
 const home = await request("/");
 assert.equal(home.status, 200);
 assert.match(await home.text(), /Acceptance Criteria Extractor/);
@@ -146,6 +156,34 @@ assert.deepEqual(none.criteria, []);
 
 const caseA = await toolCall({ source_text: caseAInput });
 assertCriteriaTexts(caseA, caseAExpected);
+
+const inlineGivenWhenThen = await toolCall({ source_text: inlineGivenWhenThenInput });
+assertCriteriaTexts(inlineGivenWhenThen, inlineGivenWhenThenExpected);
+assert.equal(inlineGivenWhenThen.criteria[0].category, "given_when_then");
+assert.deepEqual(inlineGivenWhenThen.criteria[0].preconditions, ["a completed report"]);
+assert.deepEqual(inlineGivenWhenThen.criteria[0].trigger_actions, ["I click Export CSV"]);
+assert.deepEqual(inlineGivenWhenThen.criteria[0].expected_results, ["a CSV file downloads."]);
+assert.deepEqual(inlineGivenWhenThen.criteria[1].preconditions, ["there is no data"]);
+assert.deepEqual(inlineGivenWhenThen.criteria[1].trigger_actions, ["I export"]);
+assert.deepEqual(inlineGivenWhenThen.criteria[1].expected_results, ["the app shows an empty-state CSV with headers only."]);
+
+const inlineGivenWhenThenRepeated = [];
+for (let index = 0; index < 3; index += 1) {
+  inlineGivenWhenThenRepeated.push(await toolCall({ source_text: inlineGivenWhenThenInput }));
+}
+assert.equal(inlineGivenWhenThenRepeated.length, 3);
+for (const output of inlineGivenWhenThenRepeated) {
+  assertCriteriaTexts(output, inlineGivenWhenThenExpected);
+}
+assert.deepEqual(inlineGivenWhenThenRepeated[0], inlineGivenWhenThenRepeated[1]);
+assert.deepEqual(inlineGivenWhenThenRepeated[1], inlineGivenWhenThenRepeated[2]);
+
+const singleInlineGivenWhenThen = await toolCall({
+  source_text: "Given a signed-in user, when the user clicks Log out, then the current session ends."
+});
+assertCriteriaTexts(singleInlineGivenWhenThen, [
+  "Given a signed-in user, when the user clicks Log out, then the current session ends."
+]);
 
 const caseARepeated = [];
 for (let index = 0; index < 3; index += 1) {

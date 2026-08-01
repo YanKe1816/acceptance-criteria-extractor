@@ -66,6 +66,16 @@ const caseCInput = [
 
 const caseDInput = "The team plans to improve the account settings page in a future release.";
 
+const inlineGivenWhenThenInput = [
+  "Given a completed report, when I click Export CSV, then a CSV file downloads.",
+  "Given there is no data, when I export, then the app shows an empty-state CSV with headers only."
+].join("\n");
+
+const inlineGivenWhenThenExpected = [
+  "Given a completed report, when I click Export CSV, then a CSV file downloads.",
+  "Given there is no data, when I export, then the app shows an empty-state CSV with headers only."
+];
+
 async function toolCall(args) {
   const body = await rpc("tools/call", {
     name: "extract_acceptance_criteria",
@@ -125,6 +135,24 @@ assert.deepEqual(tool.annotations, {
   openWorldHint: false
 });
 
+const inlineGivenWhenThenRuns = [];
+for (let index = 0; index < 3; index += 1) {
+  const startedAt = performance.now();
+  const output = await toolCall({ source_text: inlineGivenWhenThenInput });
+  const latencyMs = Math.round(performance.now() - startedAt);
+  assert.equal(output.status, "success");
+  assert.equal(output.criteria_count, 2);
+  assert.deepEqual(output.criteria.map((criterion) => criterion.text), inlineGivenWhenThenExpected);
+  assert.equal(output.criteria[0].category, "given_when_then");
+  assert.deepEqual(output.criteria[0].preconditions, ["a completed report"]);
+  assert.deepEqual(output.criteria[0].trigger_actions, ["I click Export CSV"]);
+  assert.deepEqual(output.criteria[0].expected_results, ["a CSV file downloads."]);
+  assert.deepEqual(output.errors, []);
+  inlineGivenWhenThenRuns.push({ output, latencyMs });
+}
+assert.deepEqual(inlineGivenWhenThenRuns[0].output, inlineGivenWhenThenRuns[1].output);
+assert.deepEqual(inlineGivenWhenThenRuns[1].output, inlineGivenWhenThenRuns[2].output);
+
 const caseARuns = [];
 for (let index = 0; index < 3; index += 1) {
   const startedAt = performance.now();
@@ -154,6 +182,14 @@ assert.equal(caseC.status, "success");
 assert.equal(caseC.criteria_count, 1);
 assert.equal(caseC.criteria[0].category, "given_when_then");
 assert.deepEqual(caseC.errors, []);
+
+const singleInlineGivenWhenThen = await toolCall({
+  source_text: "Given a signed-in user, when the user clicks Log out, then the current session ends."
+});
+assert.equal(singleInlineGivenWhenThen.status, "success");
+assert.equal(singleInlineGivenWhenThen.criteria_count, 1);
+assert.equal(singleInlineGivenWhenThen.criteria[0].category, "given_when_then");
+assert.deepEqual(singleInlineGivenWhenThen.errors, []);
 
 const caseD = await toolCall({ source_text: caseDInput });
 assert.equal(caseD.status, "success");

@@ -305,6 +305,10 @@ function extractAcceptanceCriteria(sourceText: string): AcceptanceCriterion[] {
     addCriterion(criteria, seen, block);
   }
 
+  for (const criterion of extractInlineGivenWhenThenCriteria(sourceText)) {
+    addCriterion(criteria, seen, criterion);
+  }
+
   for (const criterion of extractAcceptanceCriteriaListBlocks(sourceText)) {
     addCriterion(criteria, seen, criterion);
   }
@@ -351,6 +355,34 @@ function extractGivenWhenThenBlocks(sourceText: string): AcceptanceCriterion[] {
     }
   }
   return blocks;
+}
+
+function extractInlineGivenWhenThenCriteria(sourceText: string): AcceptanceCriterion[] {
+  const criteria: AcceptanceCriterion[] = [];
+  for (const line of sourceText.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      continue;
+    }
+
+    const match = trimmed.match(/^given\s+(.+?),\s*when\s+(.+?),\s*then\s+(.+)$/i);
+    if (!match?.[1] || !match[2] || !match[3]) {
+      continue;
+    }
+
+    criteria.push({
+      text: trimmed,
+      category: "given_when_then",
+      source_fragment: trimmed,
+      preconditions: [match[1].trim()],
+      trigger_actions: [match[2].trim()],
+      expected_results: [match[3].trim()],
+      boundary_conditions: [],
+      error_states: [],
+      verification_methods: []
+    });
+  }
+  return criteria;
 }
 
 function extractAcceptanceCriteriaListBlocks(sourceText: string): AcceptanceCriterion[] {
